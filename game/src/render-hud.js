@@ -48,13 +48,15 @@ export function drawTopBar(ctx, state) {
     ctx.fillText('a drowned-coast tactics campaign', 20, 64);
   }
   if (state.screen === 'battle') {
-    panel(ctx, 452, 14, 500, 40, PALETTE.ink);
-    ctx.fillStyle = PALETTE.mustard; ctx.font = '700 16.5px Verdana'; ctx.textAlign = 'center';
-    ctx.fillText(objectiveText(state.mission, state), 702, 40);
-    panel(ctx, 966, 14, 298, 40, PALETTE.cream);
-    ctx.fillStyle = PALETTE.ink; ctx.font = '700 16px Verdana';
+    panel(ctx, 452, 12, 500, 44, PALETTE.ink);
+    ctx.strokeStyle = PALETTE.coral; ctx.lineWidth = 3;
+    roundRect(ctx, 455, 15, 494, 38, 8); ctx.stroke();
+    ctx.fillStyle = PALETTE.mustard; ctx.font = '700 18px Verdana'; ctx.textAlign = 'center';
+    ctx.fillText(objectiveText(state.mission, state), 702, 41);
+    panel(ctx, 966, 12, 298, 44, state.phase === 'player' ? PALETTE.teal : PALETTE.coralDark);
+    ctx.fillStyle = '#fff'; ctx.font = '700 16.5px Verdana';
     const phase = state.phase === 'player' ? 'YOUR TURN' : 'RUSTBOUND TURN';
-    ctx.fillText(`Turn ${state.turn} · ${phase} · Salvage ${state.save.salvage}`, 1115, 40);
+    ctx.fillText(`Turn ${state.turn} · ${phase} · Salvage ${state.save.salvage}`, 1115, 41);
   } else {
     panel(ctx, 452, 14, 812, 40, PALETTE.ink);
     ctx.fillStyle = PALETTE.mustard; ctx.font = '700 16.5px Verdana'; ctx.textAlign = 'center';
@@ -76,11 +78,11 @@ export function drawTurnOrder(ctx, state) {
   order.forEach((unit, i) => {
     const cx = x0 + 66 + i * slotW + slotW / 2;
     if (unit.acted && unit.side === 'player') ctx.globalAlpha = 0.4;
-    drawUnitFigure(ctx, unit, cx, y0 + 15, 13);
+    drawUnitFigure(ctx, unit, cx, y0 + 14, 15);
     ctx.globalAlpha = 1;
     if (state.selected === unit) {
-      ctx.strokeStyle = PALETTE.coral; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, y0 + 16, 17, 0, 7); ctx.stroke();
+      ctx.strokeStyle = PALETTE.coral; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(cx, y0 + 15, 19, 0, 7); ctx.stroke();
     }
     ctx.fillStyle = unit.side === 'player' ? PALETTE.tealDark : PALETTE.rust;
     ctx.font = '700 9px Verdana'; ctx.textAlign = 'center';
@@ -108,7 +110,7 @@ function drawUnitCard(ctx, state, x, y, w) {
     return;
   }
   const cls = CLASSES[unit.classKey];
-  drawUnitFigure(ctx, unit, x + 44, y + 46, 30);
+  drawUnitFigure(ctx, unit, x + 46, y + 44, 34);
   ctx.textAlign = 'left'; ctx.fillStyle = PALETTE.ink; ctx.font = '700 21px Georgia';
   ctx.fillText(`${unit.name} — ${cls.name}`, x + 88, y + 30);
   ctx.font = '700 14.5px Verdana'; ctx.fillStyle = unit.side === 'player' ? PALETTE.tealDark : PALETTE.rust;
@@ -143,12 +145,12 @@ function drawForecast(ctx, state, x, y, w) {
     return;
   }
   const { attacker, target } = fc;
-  ctx.fillStyle = PALETTE.coralDark; ctx.font = '700 19px Georgia';
+  ctx.fillStyle = PALETTE.coralDark; ctx.font = '700 20px Georgia';
   ctx.fillText(`DAMAGE PREVIEW — ${attacker.name.split(' ')[0]} → ${target.name}`, x + 14, y + 27);
-  ctx.fillStyle = PALETTE.ink; ctx.font = '700 30px Verdana';
-  ctx.fillText(`${fc.hit}%`, x + 14, y + 66);
-  ctx.font = '700 16px Verdana';
-  ctx.fillText(`hit · ${fc.dmgMin}-${fc.dmgMax} dmg · expected ${fc.expected}`, x + 92, y + 66);
+  ctx.fillStyle = PALETTE.coralDark; ctx.font = '700 42px Verdana';
+  ctx.fillText(`${fc.hit}%`, x + 14, y + 72);
+  ctx.fillStyle = PALETTE.ink; ctx.font = '700 17px Verdana';
+  ctx.fillText(`hit · ${fc.dmgMin}-${fc.dmgMax} dmg · expected ${fc.expected}`, x + 118, y + 70);
   ctx.font = FONT_SMALL; ctx.fillStyle = PALETTE.inkSoft;
   let my = y + 88;
   for (const mod of fc.mods.slice(0, 5)) {
@@ -177,33 +179,46 @@ export function drawBattlePanel(ctx, state) {
   const bw = (w - 12) / 2;
   const canAct = unit && unit.side === 'player' && !unit.acted && state.phase === 'player' && !state.over;
   const ab = unit ? CLASSES[unit.classKey].abilities : [];
-  drawButton(ctx, state, x, by, bw, 46, '1  ⚔ ATTACK', 'attackMode',
-    { disabled: !canAct || unit.maxRange === 0, color: PALETTE.coral, active: state.mode === 'attack' });
-  drawButton(ctx, state, x + bw + 12, by, bw, 46,
+  const bh = 38, bgap = 44;
+  drawButton(ctx, state, x, by, bw, bh, '1  ⚔ ATTACK', 'attackMode',
+    { disabled: !canAct || unit.maxRange === 0, color: PALETTE.coral, active: state.mode === 'attack', font: '700 15px Verdana' });
+  drawButton(ctx, state, x + bw + 12, by, bw, bh,
     ab[0] ? `2  ${ABILITIES[ab[0]].name}` : '2  —', 'ability',
-    { disabled: !canAct || !ab[0] || !abilityReady(unit, ab[0]), data: ab[0], active: state.mode === 'ability' && state.abilityKey === ab[0] });
-  drawButton(ctx, state, x, by + 54, bw, 46,
+    { disabled: !canAct || !ab[0] || !abilityReady(unit, ab[0]), data: ab[0], active: state.mode === 'ability' && state.abilityKey === ab[0], font: '700 15px Verdana' });
+  drawButton(ctx, state, x, by + bgap, bw, bh,
     ab[1] ? `3  ${ABILITIES[ab[1]].name}` : '3  —', 'ability',
-    { disabled: !canAct || !ab[1] || !abilityReady(unit, ab[1]), data: ab[1], active: state.mode === 'ability' && state.abilityKey === ab[1] });
-  drawButton(ctx, state, x + bw + 12, by + 54, bw, 46, '4  WAIT', 'wait', { disabled: !canAct, color: PALETTE.inkSoft });
+    { disabled: !canAct || !ab[1] || !abilityReady(unit, ab[1]), data: ab[1], active: state.mode === 'ability' && state.abilityKey === ab[1], font: '700 15px Verdana' });
+  drawButton(ctx, state, x + bw + 12, by + bgap, bw, bh, '4  WAIT', 'wait', { disabled: !canAct, color: PALETTE.inkSoft, font: '700 15px Verdana' });
   if (state.forecast) {
-    drawButton(ctx, state, x, by + 108, w, 46, '✓ CONFIRM ATTACK  (Enter)', 'confirmAttack', { color: PALETTE.coralDark, font: '700 19px Verdana' });
+    drawButton(ctx, state, x, by + bgap * 2, w, 40, '✓ CONFIRM ATTACK  (Enter)', 'confirmAttack', { color: PALETTE.coralDark, font: '700 19px Verdana' });
   } else if (state.mode === 'ability' && state.abilityKey) {
-    panel(ctx, x, by + 108, w, 46, '#fff3d6');
+    panel(ctx, x, by + bgap * 2, w, 40, '#fff3d6');
     ctx.fillStyle = PALETTE.ink; ctx.font = FONT_SMALL; ctx.textAlign = 'left';
-    wrapText(ctx, ABILITIES[state.abilityKey].desc, x + 12, by + 126, w - 24, 16, 2);
+    wrapText(ctx, ABILITIES[state.abilityKey].desc, x + 12, by + bgap * 2 + 17, w - 24, 16, 2);
   } else {
-    panel(ctx, x, by + 108, w, 46, 'rgba(255,248,231,.9)');
+    panel(ctx, x, by + bgap * 2, w, 40, 'rgba(255,248,231,.9)');
     ctx.fillStyle = PALETTE.inkSoft; ctx.font = FONT_SMALL; ctx.textAlign = 'left';
     const hint = unit && unit.side === 'player'
       ? 'Teal = move · coral dashes = range · click foe = preview · U undo move'
       : 'Tab cycle hero · 1-4 actions · Esc cancel · Space end turn';
-    ctx.fillText(hint, x + 12, by + 136);
+    ctx.fillText(hint, x + 12, by + bgap * 2 + 26);
   }
-  drawButton(ctx, state, x, by + 162, w - 150, 52, 'END TURN  ⏎ Space', 'endTurn',
-    { disabled: state.phase !== 'player' || state.over, color: PALETTE.coral, font: '700 21px Verdana' });
-  drawButton(ctx, state, x + w - 138, by + 162, 138, 52, 'UNDO', 'undo',
-    { disabled: !state.undoSnapshot, color: PALETTE.inkSoft });
+  drawButton(ctx, state, x, by + 134, w - 150, 46, 'END TURN  ⏎ Space', 'endTurn',
+    { disabled: state.phase !== 'player' || state.over, color: PALETTE.coral, font: '700 20px Verdana' });
+  drawButton(ctx, state, x + w - 138, by + 134, 138, 46, 'UNDO', 'undo',
+    { disabled: !state.undoSnapshot, color: PALETTE.inkSoft, font: '700 15px Verdana' });
+  // terrain legend strip: swatch + effect, readable at a glance
+  const ly = by + 186;
+  panel(ctx, x, ly, w, 30, 'rgba(255,248,231,.94)');
+  const legend = [['#93c25c', 'Reeds −25%'], ['#eda83c', 'High +15%'], ['#0f7183', 'Deep water'],
+    ['#b98a5e', 'Fort −20%'], ['#c65a33', 'Barrel !']];
+  ctx.font = '700 12px Verdana'; ctx.textAlign = 'left';
+  legend.forEach(([colr, label], i) => {
+    const lx = x + 12 + i * 96;
+    ctx.fillStyle = colr; roundRect(ctx, lx, ly + 7, 16, 16, 4); ctx.fill();
+    ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = PALETTE.ink; ctx.fillText(label, lx + 20, ly + 19);
+  });
   // telemetry strip
   const ty = by + 222;
   panel(ctx, x, ty, w, 28, PALETTE.ink);
@@ -238,34 +253,43 @@ export function drawCampaign(ctx, state) {
   }
   ctx.fillStyle = PALETTE.tealDark; ctx.font = 'italic 700 20px Georgia'; ctx.textAlign = 'center';
   ctx.fillText('the drowned coast', x + 688, y + 462);
-  // mission path
-  ctx.strokeStyle = PALETTE.coralDark; ctx.lineWidth = 3.5; ctx.setLineDash([8, 7]);
-  ctx.beginPath();
-  MISSIONS.forEach((m, i) => { const px = x + m.x * 0.92, py = y + m.y; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
-  ctx.stroke(); ctx.setLineDash([]);
+  // mission path: white underlay so the route pops off land and sea
+  for (const [colr, lw] of [['rgba(255,248,231,.9)', 8], [PALETTE.coralDark, 4]]) {
+    ctx.strokeStyle = colr; ctx.lineWidth = lw; ctx.setLineDash([9, 7]); ctx.lineCap = 'round';
+    ctx.beginPath();
+    MISSIONS.forEach((m, i) => { const px = x + m.x * 0.92, py = y + m.y; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
   MISSIONS.forEach((m) => {
     const px = x + m.x * 0.92, py = y + m.y;
     const done = state.save.completed.includes(m.id);
     const locked = m.id > state.save.unlocked;
     const current = m.id === state.save.unlocked && !done;
     const selected = state.selectedMission === m.id;
-    ctx.beginPath(); ctx.arc(px, py, selected ? 24 : 20, 0, 7);
-    ctx.fillStyle = done ? PALETTE.good : locked ? '#a89a7d' : current ? PALETTE.coral : PALETTE.mustard;
+    ctx.beginPath(); ctx.arc(px, py + 3, selected ? 26 : 22, 0, 7);
+    ctx.fillStyle = 'rgba(40,26,8,.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, selected ? 26 : 22, 0, 7);
+    ctx.fillStyle = done ? '#2e9e4f' : locked ? '#a89a7d' : current ? PALETTE.coral : '#f0a832';
     ctx.fill();
-    ctx.strokeStyle = selected ? PALETTE.ink : '#fff8e7'; ctx.lineWidth = selected ? 4 : 3; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = '700 17px Verdana'; ctx.textAlign = 'center';
-    ctx.fillText(done ? '✓' : locked ? '🔒' : String(m.id), px, py + 6);
-    ctx.font = '700 11.5px Verdana'; ctx.fillStyle = PALETTE.ink;
+    ctx.strokeStyle = selected ? PALETTE.ink : '#fff8e7'; ctx.lineWidth = selected ? 4.5 : 3.5; ctx.stroke();
+    if (current) { ctx.strokeStyle = PALETTE.coral; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(px, py, 31, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '700 19px Verdana'; ctx.textAlign = 'center';
+    ctx.fillText(done ? '✓' : locked ? '🔒' : String(m.id), px, py + 7);
+    ctx.font = '700 13px Verdana'; ctx.fillStyle = PALETTE.ink;
     const labelLeft = m.id % 2 === 0 || m.id >= 12;
     ctx.textAlign = labelLeft ? 'right' : 'left';
-    ctx.fillText(m.name, px + (labelLeft ? -26 : 26), py - 2);
-    ctx.font = '11px Verdana'; ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(`${m.objective} · ${m.reward} salvage`, px + (labelLeft ? -26 : 26), py + 12);
+    ctx.fillText(m.name, px + (labelLeft ? -29 : 29), py - 2);
+    ctx.font = '11.5px Verdana'; ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillText(`${m.objective} · ${m.reward} salvage`, px + (labelLeft ? -29 : 29), py + 13);
     if (!locked) state.buttons.push({ x: px - 24, y: py - 24, w: 48, h: 48, action: 'selectMission', data: m.id });
   });
   ctx.restore();
-  ctx.textAlign = 'left'; ctx.fillStyle = PALETTE.ink; ctx.font = '700 24px Georgia';
-  ctx.fillText('CAMPAIGN MAP — 14 causeways to retake', x + 18, y + 34);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,248,231,.88)'; roundRect(ctx, x + 12, y + 8, 512, 42, 9); ctx.fill();
+  ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = PALETTE.ink; ctx.font = '700 27px Georgia';
+  ctx.fillText('CAMPAIGN MAP — 14 causeways', x + 22, y + 38);
   const mission = MISSIONS[state.selectedMission - 1];
   panel(ctx, x + 14, y + h - 74, w - 28, 60, PALETTE.ink);
   ctx.fillStyle = PALETTE.mustard; ctx.font = '700 17px Verdana';
@@ -280,11 +304,13 @@ export function drawCampaign(ctx, state) {
   ctx.fillText('YOUR COMPANY — 6 classes', rx + 14, y + 26);
   Object.entries(CLASSES).filter(([k]) => k !== 'cart').forEach(([key, cls], i) => {
     const cy = y + 62 + i * 48;
-    drawUnitFigure(ctx, { classKey: key, side: 'player' }, rx + 34, cy - 6, 17);
-    ctx.fillStyle = PALETTE.ink; ctx.font = '700 15px Verdana';
-    ctx.fillText(cls.name, rx + 62, cy - 8);
+    if (i % 2 === 0) { ctx.fillStyle = 'rgba(23,126,122,.09)'; roundRect(ctx, rx + 8, cy - 26, rw - 16, 46, 8); ctx.fill(); }
+    drawUnitFigure(ctx, { classKey: key, side: 'player' }, rx + 36, cy - 7, 20);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = PALETTE.ink; ctx.font = '700 16px Verdana';
+    ctx.fillText(cls.name, rx + 68, cy - 8);
     ctx.font = FONT_TINY; ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(`HP ${cls.hp} · Move ${cls.move} · Range ${cls.minRange}-${cls.maxRange} · ${cls.abilities.map((a) => ABILITIES[a].name).join(' + ')}`, rx + 62, cy + 8);
+    ctx.fillText(`HP ${cls.hp} · Move ${cls.move} · Range ${cls.minRange}-${cls.maxRange} · ${cls.abilities.map((a) => ABILITIES[a].name).join(' + ')}`, rx + 68, cy + 8);
   });
   panel(ctx, rx, y + 342, rw, 128, '#fff3d6');
   ctx.fillStyle = PALETTE.ink; ctx.font = FONT_HEAD;
@@ -302,26 +328,30 @@ export function drawUpgrade(ctx, state) {
   panel(ctx, x, y, w, h);
   ctx.textAlign = 'left';
   if (state.lastResult) {
-    ctx.fillStyle = state.lastResult.won ? PALETTE.good : PALETTE.bad;
-    ctx.font = '700 34px Georgia';
-    ctx.fillText(state.lastResult.won ? '★ VICTORY — causeway retaken!' : 'The tide wins this time…', x + 20, y + 44);
+    if (state.lastResult.won) {
+      ctx.fillStyle = PALETTE.ink; roundRect(ctx, x + 12, y + 10, w - 24, 52, 10); ctx.fill();
+      ctx.strokeStyle = PALETTE.mustard; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.fillStyle = state.lastResult.won ? PALETTE.mustard : PALETTE.bad;
+    ctx.font = '700 38px Georgia';
+    ctx.fillText(state.lastResult.won ? '★ VICTORY — causeway retaken!' : 'The tide wins this time…', x + 24, y + 48);
     ctx.fillStyle = PALETTE.inkSoft; ctx.font = FONT_BODY;
-    ctx.fillText(state.lastResult.reason + (state.lastResult.won ? `  +${state.lastResult.reward} salvage banked.` : ''), x + 20, y + 70);
+    ctx.fillText(state.lastResult.reason + (state.lastResult.won ? `  +${state.lastResult.reward} salvage banked.` : ''), x + 20, y + 80);
   } else {
     ctx.fillStyle = PALETTE.ink; ctx.font = '700 30px Georgia';
     ctx.fillText('Upgrade the company', x + 20, y + 44);
   }
   ctx.fillStyle = PALETTE.ink; ctx.font = FONT_HEAD;
-  ctx.fillText(`Spend salvage (${state.save.salvage} in hand) — upgrades apply every mission`, x + 20, y + 100);
+  ctx.fillText(`Spend salvage (${state.save.salvage} in hand) — upgrades apply every mission`, x + 20, y + 104);
   Object.entries(CLASSES).filter(([k]) => k !== 'cart').forEach(([key, cls], i) => {
-    const cy = y + 128 + i * 68;
-    if (i % 2 === 0) { ctx.fillStyle = 'rgba(233,180,76,.16)'; roundRect(ctx, x + 12, cy - 28, w - 24, 62, 9); ctx.fill(); }
-    drawUnitFigure(ctx, { classKey: key, side: 'player' }, x + 48, cy, 21);
+    const cy = y + 136 + i * 66;
+    if (i % 2 === 0) { ctx.fillStyle = 'rgba(233,180,76,.18)'; roundRect(ctx, x + 12, cy - 28, w - 24, 62, 9); ctx.fill(); }
+    drawUnitFigure(ctx, { classKey: key, side: 'player' }, x + 50, cy - 2, 24);
     ctx.fillStyle = PALETTE.ink; ctx.font = '700 17px Verdana'; ctx.textAlign = 'left';
-    ctx.fillText(cls.name, x + 84, cy - 6);
+    ctx.fillText(cls.name, x + 94, cy - 6);
     const up = state.save.upgrades[key] || {};
     ctx.font = FONT_SMALL; ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(`HP ${cls.hp + (up.hp || 0) * 4} · Move ${cls.move + (up.move || 0)} · Dmg ${cls.dmg[0] + (up.dmg || 0)}-${cls.dmg[1] + (up.dmg || 0)}`, x + 84, cy + 14);
+    ctx.fillText(`HP ${cls.hp + (up.hp || 0) * 4} · Move ${cls.move + (up.move || 0)} · Dmg ${cls.dmg[0] + (up.dmg || 0)}-${cls.dmg[1] + (up.dmg || 0)}`, x + 94, cy + 14);
     UPGRADE_KINDS.forEach((kind, j) => {
       const level = up[kind.key] || 0;
       const bx = x + 330 + j * 152;

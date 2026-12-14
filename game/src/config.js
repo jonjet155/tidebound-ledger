@@ -10,9 +10,9 @@ export const PANEL_X = 776;
 export const PANEL_W = 488;
 
 export const PALETTE = {
-  parchment: '#f4e6c4', parchmentDark: '#e8d3a2', ink: '#22303a', inkSoft: '#46545e',
-  teal: '#177e7a', tealDark: '#0f5a57', coral: '#e4572e', coralDark: '#b83a1c',
-  mustard: '#e9b44c', cream: '#fff8e7', rust: '#8c3b2e', rustDark: '#5f271e',
+  parchment: '#f6e7c2', parchmentDark: '#e8d3a2', ink: '#1d2b35', inkSoft: '#3d4c57',
+  teal: '#12857d', tealDark: '#0b5f59', coral: '#ef5b2a', coralDark: '#b83a1c',
+  mustard: '#f2b63c', cream: '#fff8e7', rust: '#96402f', rustDark: '#5f271e',
   water: '#2a9d8f', deepWater: '#16697a', reed: '#7fb069', stone: '#cbb98a',
   high: '#d9a441', fort: '#9c6644', good: '#2e933c', bad: '#c0392b',
 };
