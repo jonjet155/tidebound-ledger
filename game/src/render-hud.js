@@ -39,6 +39,44 @@ export function drawButton(ctx, state, x, y, w, h, label, action, opts = {}) {
   if (!opts.disabled) state.buttons.push({ x, y, w, h, action, data: opts.data });
 }
 
+// Scale proof strip: the campaign's real size, bold on every screen.
+export function drawScaleBadges(ctx, x, y, w, h = 36) {
+  const badges = [['14', 'MISSIONS', PALETTE.teal, '#fff'],
+    ['6', 'CLASSES', PALETTE.coral, '#fff'],
+    ['12', 'ABILITIES', PALETTE.ink, PALETTE.mustard],
+    ['4', 'OBJECTIVES', PALETTE.mustard, PALETTE.ink]];
+  const gap = 8, bw = (w - gap * 3) / 4;
+  badges.forEach(([num, label, fill, fg], i) => {
+    const bx = x + i * (bw + gap);
+    ctx.save();
+    ctx.shadowColor = 'rgba(60,40,10,.35)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+    roundRect(ctx, bx, y, bw, h, 9); ctx.fillStyle = fill; ctx.fill();
+    ctx.restore();
+    roundRect(ctx, bx, y, bw, h, 9);
+    ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = fg; ctx.textAlign = 'center';
+    let size = Math.round(h * 0.52);
+    ctx.font = `700 ${size}px Verdana`;
+    while (ctx.measureText(`${num} ${label}`).width > bw - 12 && size > 10) {
+      size--; ctx.font = `700 ${size}px Verdana`;
+    }
+    ctx.fillText(`${num} ${label}`, bx + bw / 2, y + h / 2 + size * 0.36);
+  });
+  ctx.textAlign = 'left';
+}
+
+const COMBO_CHAINS = {
+  flood: 'COMBO ① FLOOD 3×3 → ② MINE detonates → ③ BARREL chain',
+  plantMine: 'COMBO ① PLANT MINE → ② FLOOD TILE → ③ chain blast',
+  mark: 'COMBO ① MARK +20% to be hit → ② EXECUTE +3 dmg',
+  execute: 'COMBO ① MARK first → ② EXECUTE the marked +3 dmg',
+  push: 'COMBO ① PUSH → ② DEEP WATER / BARREL → ③ drown / boom',
+  shieldWall: 'COMBO ① SHIELD WALL −20% → ② LANCER PIERCE behind it',
+  pierceLine: 'COMBO ① SHIELD WALL front → ② PIERCE the line',
+  breach: 'COMBO ① BREACH cover → ② MARKSMAN shoots clean',
+  flankStrike: 'COMBO ① DASH behind → ② FLANK STRIKE bonus',
+};
+
 export function drawTopBar(ctx, state) {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.ink; ctx.font = FONT_TITLE;
@@ -121,7 +159,7 @@ function drawUnitCard(ctx, state, x, y, w) {
 
 function drawForecast(ctx, state, x, y, w) {
   const fc = state.forecast;
-  panel(ctx, x, y, w, 196, '#fff3d6');
+  panel(ctx, x, y, w, 186, '#fff3d6');
   ctx.textAlign = 'left';
   if (!fc) {
     ctx.fillStyle = PALETTE.ink; ctx.font = FONT_HEAD;
@@ -141,7 +179,7 @@ function drawForecast(ctx, state, x, y, w) {
       ctx.fillText(b, x + 150, y + 52 + i * 24);
     });
     ctx.fillStyle = PALETTE.coralDark; ctx.font = '700 13.5px Verdana';
-    ctx.fillText('Click a foe in coral range for a damage preview.', x + 14, y + 182);
+    ctx.fillText('Click a foe in coral range for a damage preview.', x + 14, y + 172);
     return;
   }
   const { attacker, target } = fc;
@@ -159,14 +197,14 @@ function drawForecast(ctx, state, x, y, w) {
     ctx.fillStyle = (typeof mod.value === 'number' && mod.value < 0) ? PALETTE.bad : PALETTE.good;
     ctx.fillText(typeof mod.value === 'number' ? (mod.value > 0 ? '+' + mod.value + '%' : mod.value + '%') : mod.value, x + w - 130, my);
     ctx.textAlign = 'left'; ctx.fillStyle = PALETTE.inkSoft;
-    my += 17;
+    my += 16;
   }
   ctx.font = '700 14px Verdana';
   ctx.fillStyle = fc.killChance > 0 ? PALETTE.good : PALETTE.inkSoft;
-  ctx.fillText(`Kill chance ${fc.killChance}%  (target ${target.hp} HP)`, x + 14, y + 176);
+  ctx.fillText(`Kill chance ${fc.killChance}%  (target ${target.hp} HP)`, x + 14, y + 172);
   ctx.fillStyle = fc.counter ? PALETTE.bad : PALETTE.good;
   ctx.textAlign = 'right';
-  ctx.fillText(fc.counter ? `⚠ Counter: ${fc.counterHit}% for ${fc.counterDmg[0]}-${fc.counterDmg[1]}` : 'No counterattack', x + w - 14, y + 176);
+  ctx.fillText(fc.counter ? `⚠ Counter: ${fc.counterHit}% for ${fc.counterDmg[0]}-${fc.counterDmg[1]}` : 'No counterattack', x + w - 14, y + 172);
   ctx.textAlign = 'left';
 }
 
@@ -175,7 +213,7 @@ export function drawBattlePanel(ctx, state) {
   drawUnitCard(ctx, state, x, y, w);
   drawForecast(ctx, state, x, y + 104, w);
   const unit = state.selected;
-  const by = y + 308;
+  const by = y + 300;
   const bw = (w - 12) / 2;
   const canAct = unit && unit.side === 'player' && !unit.acted && state.phase === 'player' && !state.over;
   const ab = unit ? CLASSES[unit.classKey].abilities : [];
@@ -193,8 +231,17 @@ export function drawBattlePanel(ctx, state) {
     drawButton(ctx, state, x, by + bgap * 2, w, 40, '✓ CONFIRM ATTACK  (Enter)', 'confirmAttack', { color: PALETTE.coralDark, font: '700 19px Verdana' });
   } else if (state.mode === 'ability' && state.abilityKey) {
     panel(ctx, x, by + bgap * 2, w, 40, '#fff3d6');
-    ctx.fillStyle = PALETTE.ink; ctx.font = FONT_SMALL; ctx.textAlign = 'left';
-    wrapText(ctx, ABILITIES[state.abilityKey].desc, x + 12, by + bgap * 2 + 17, w - 24, 16, 2);
+    ctx.textAlign = 'left';
+    const chain = COMBO_CHAINS[state.abilityKey];
+    if (chain) {
+      ctx.fillStyle = PALETTE.coralDark; ctx.font = '700 15px Verdana';
+      ctx.fillText(chain, x + 12, by + bgap * 2 + 17);
+      ctx.fillStyle = PALETTE.ink; ctx.font = FONT_SMALL;
+      wrapText(ctx, ABILITIES[state.abilityKey].desc, x + 12, by + bgap * 2 + 34, w - 24, 16, 1);
+    } else {
+      ctx.fillStyle = PALETTE.ink; ctx.font = FONT_SMALL;
+      wrapText(ctx, ABILITIES[state.abilityKey].desc, x + 12, by + bgap * 2 + 17, w - 24, 16, 2);
+    }
   } else {
     panel(ctx, x, by + bgap * 2, w, 40, 'rgba(255,248,231,.9)');
     ctx.fillStyle = PALETTE.inkSoft; ctx.font = FONT_SMALL; ctx.textAlign = 'left';
@@ -208,26 +255,27 @@ export function drawBattlePanel(ctx, state) {
   drawButton(ctx, state, x + w - 138, by + 134, 138, 46, 'UNDO', 'undo',
     { disabled: !state.undoSnapshot, color: PALETTE.inkSoft, font: '700 15px Verdana' });
   // terrain legend strip: swatch + effect, readable at a glance
-  const ly = by + 186;
-  panel(ctx, x, ly, w, 30, 'rgba(255,248,231,.94)');
+  const ly = by + 184;
+  panel(ctx, x, ly, w, 28, 'rgba(255,248,231,.94)');
   const legend = [['#93c25c', 'Reeds −25%'], ['#eda83c', 'High +15%'], ['#0f7183', 'Deep water'],
     ['#b98a5e', 'Fort −20%'], ['#c65a33', 'Barrel !']];
   ctx.font = '700 12px Verdana'; ctx.textAlign = 'left';
   legend.forEach(([colr, label], i) => {
     const lx = x + 12 + i * 96;
-    ctx.fillStyle = colr; roundRect(ctx, lx, ly + 7, 16, 16, 4); ctx.fill();
+    ctx.fillStyle = colr; roundRect(ctx, lx, ly + 6, 16, 16, 4); ctx.fill();
     ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.fillStyle = PALETTE.ink; ctx.fillText(label, lx + 20, ly + 19);
+    ctx.fillStyle = PALETTE.ink; ctx.fillText(label, lx + 20, ly + 18);
   });
   // telemetry strip
-  const ty = by + 222;
-  panel(ctx, x, ty, w, 28, PALETTE.ink);
+  const ty = by + 216;
+  panel(ctx, x, ty, w, 26, PALETTE.ink);
   const dealt = state.units.filter((u) => u.side === 'player').reduce((s, u) => s + u.dealt, 0);
   const taken = state.units.filter((u) => u.side === 'player').reduce((s, u) => s + u.taken, 0);
   const foes = state.units.filter((u) => u.side === 'enemy' && u.hp > 0).length;
   ctx.fillStyle = '#f4e6c4'; ctx.font = '700 13.5px Verdana'; ctx.textAlign = 'center';
-  ctx.fillText(`TELEMETRY  dealt ${dealt} · taken ${taken} · foes left ${foes} · mines ${state.mines.filter((m) => m.armed).length}`, x + w / 2, ty + 19);
+  ctx.fillText(`TELEMETRY  dealt ${dealt} · taken ${taken} · foes left ${foes} · mines ${state.mines.filter((m) => m.armed).length}`, x + w / 2, ty + 18);
   ctx.textAlign = 'left';
+  drawScaleBadges(ctx, x, by + 246, w, 36);
 }
 
 // ---------- Campaign screen ----------
@@ -266,22 +314,44 @@ export function drawCampaign(ctx, state) {
     const locked = m.id > state.save.unlocked;
     const current = m.id === state.save.unlocked && !done;
     const selected = state.selectedMission === m.id;
-    ctx.beginPath(); ctx.arc(px, py + 3, selected ? 26 : 22, 0, 7);
+    const fin = m.id === 14;
+    const r = fin ? 31 : selected ? 26 : 22;
+    ctx.beginPath(); ctx.arc(px, py + 3, r, 0, 7);
     ctx.fillStyle = 'rgba(40,26,8,.3)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(px, py, selected ? 26 : 22, 0, 7);
-    ctx.fillStyle = done ? '#2e9e4f' : locked ? '#a89a7d' : current ? PALETTE.coral : '#f0a832';
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 7);
+    ctx.fillStyle = fin ? '#5e548e' : done ? '#2e9e4f' : locked ? '#a89a7d' : current ? PALETTE.coral : '#f0a832';
     ctx.fill();
-    ctx.strokeStyle = selected ? PALETTE.ink : '#fff8e7'; ctx.lineWidth = selected ? 4.5 : 3.5; ctx.stroke();
+    ctx.strokeStyle = fin ? PALETTE.mustard : selected ? PALETTE.ink : '#fff8e7';
+    ctx.lineWidth = fin ? 4.5 : selected ? 4.5 : 3.5; ctx.stroke();
     if (current) { ctx.strokeStyle = PALETTE.coral; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(px, py, 31, 0, 7); ctx.stroke(); }
-    ctx.fillStyle = '#fff'; ctx.font = '700 19px Verdana'; ctx.textAlign = 'center';
-    ctx.fillText(done ? '✓' : locked ? '🔒' : String(m.id), px, py + 7);
+    if (fin) {
+      // tide-gate arch icon: two pillars + lintel + wave
+      ctx.fillStyle = '#fff8e7';
+      ctx.fillRect(px - 14, py - 6, 7, 20); ctx.fillRect(px + 7, py - 6, 7, 20);
+      ctx.fillRect(px - 17, py - 14, 34, 8);
+      ctx.strokeStyle = PALETTE.mustard; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px - 9, py + 8);
+      ctx.quadraticCurveTo(px - 3, py + 2, px + 3, py + 8);
+      ctx.quadraticCurveTo(px + 7, py + 12, px + 11, py + 8); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff'; ctx.font = '700 19px Verdana'; ctx.textAlign = 'center';
+      ctx.fillText(done ? '✓' : locked ? '🔒' : String(m.id), px, py + 7);
+    }
     ctx.font = '700 13px Verdana'; ctx.fillStyle = PALETTE.ink;
     const labelLeft = m.id % 2 === 0 || m.id >= 12;
+    const lx = px + (labelLeft ? -(r + 7) : r + 7);
     ctx.textAlign = labelLeft ? 'right' : 'left';
-    ctx.fillText(m.name, px + (labelLeft ? -29 : 29), py - 2);
-    ctx.font = '11.5px Verdana'; ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(`${m.objective} · ${m.reward} salvage`, px + (labelLeft ? -29 : 29), py + 13);
+    ctx.fillText(m.name, lx, py - 2);
+    if (fin) {
+      ctx.font = '700 13.5px Verdana'; ctx.fillStyle = PALETTE.coralDark;
+      ctx.fillText('★ FINAL: THE TIDE-GATE ★', lx, py + 14);
+      ctx.font = '11.5px Verdana'; ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillText(`${m.objective} · ${m.reward} salvage`, lx, py + 29);
+    } else {
+      ctx.font = '11.5px Verdana'; ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillText(`${m.objective} · ${m.reward} salvage`, lx, py + 13);
+    }
     if (!locked) state.buttons.push({ x: px - 24, y: py - 24, w: 48, h: 48, action: 'selectMission', data: m.id });
   });
   ctx.restore();
@@ -320,6 +390,7 @@ export function drawCampaign(ctx, state) {
     ctx.fillText('› ' + line.slice(0, 58), rx + 14, y + 390 + i * 17));
   drawButton(ctx, state, rx, y + 482, rw, 62, `⚔  START MISSION ${mission.id}: ${mission.name}`, 'startMission',
     { color: PALETTE.coral, font: '700 19px Verdana', data: mission.id });
+  drawScaleBadges(ctx, 16, 674, 1248, 38);
 }
 
 // ---------- Upgrade / victory screen ----------
@@ -370,7 +441,14 @@ export function drawUpgrade(ctx, state) {
   for (let slot = 0; slot < 3; slot++) {
     const by = y + 44 + slot * 50;
     ctx.font = '700 15px Verdana'; ctx.fillStyle = PALETTE.ink; ctx.textAlign = 'left';
-    ctx.fillText(`Build ${'ABC'[slot]} ${state.save.builds[slot] ? '— saved ✓' : '— empty'}`, rx + 14, by + 24);
+    const saved = state.save.builds[slot];
+    const summary = saved ? Object.entries(saved).map(([k, up]) =>
+      `${CLASSES[k].name} ${Object.entries(up).map(([kind, lvl]) => `+${lvl} ${kind}`).join(' ')}`).join(', ') : '';
+    ctx.fillText(`Build ${'ABC'[slot]}${saved ? ' ✓' : ' — empty'}`, rx + 14, by + 24);
+    if (summary) {
+      ctx.font = FONT_TINY; ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillText(summary.slice(0, 34), rx + 14, by + 40);
+    }
     drawButton(ctx, state, rx + 196, by, 104, 38, 'SAVE', 'saveBuild', { data: slot, font: '700 14px Verdana' });
     drawButton(ctx, state, rx + 310, by, 104, 38, 'LOAD', 'loadBuild',
       { data: slot, disabled: !state.save.builds[slot], color: PALETTE.inkSoft, font: '700 14px Verdana' });
@@ -390,4 +468,5 @@ export function drawUpgrade(ctx, state) {
   drawButton(ctx, state, rx, y + 490, rw, 56, `⚔  NEXT: MISSION ${nextId} — ${MISSIONS[nextId - 1].name}`, 'startMission',
     { color: PALETTE.coral, font: '700 17px Verdana', data: nextId });
   drawButton(ctx, state, x + 20, y + h - 58, 240, 44, '← CAMPAIGN MAP', 'toCampaign', { color: PALETTE.inkSoft });
+  drawScaleBadges(ctx, 16, 674, 1248, 38);
 }

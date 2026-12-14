@@ -314,6 +314,7 @@ function stageShot(name) {
     state.floaters = [
       { col: 8, row: 7, text: 'MISS — reed cover -25%', color: '#46545e', t: 0.15 },
       { col: 5, row: 4, text: 'SHIELD WALL -20%', color: '#177e7a', t: 0.1 },
+      { col: 8, row: 1, text: 'MARK → EXECUTE', color: '#b83a1c', t: 0.05 },
     ];
     selectUnit(marksman);
     previewAttack(target);
@@ -327,7 +328,11 @@ function stageShot(name) {
       'Kit Ashby plants a mine in the chokepoint. Now flood it:',
       'Sella Marrow — Flood Tile: 3x3 deep water, detonates the mine chain!',
     ];
-    state.floaters = [{ col: 8, row: 5, text: 'MINE + FLOOD = CHAIN', color: '#e4572e', t: 0.1 }];
+    state.floaters = [
+      { col: 5, row: 4, text: '① FLOOD TILE', color: '#0b5f59', t: 0.05 },
+      { col: 8, row: 5, text: '② MINE CHAIN', color: '#e4572e', t: 0.1 },
+      { col: 9, row: 6, text: '③ 6 DMG 3×3', color: '#b83a1c', t: 0.15 },
+    ];
     selectUnit(tide);
     state.mode = 'ability'; state.abilityKey = 'flood';
     state.hover = { col: 8, row: 5 };
@@ -374,8 +379,6 @@ function draw() {
     }
   } else if (state.screen === 'campaign') {
     drawCampaign(ctx, state);
-    ctx.fillStyle = '#46545e'; ctx.font = '13px Verdana'; ctx.textAlign = 'left';
-    ctx.fillText('Click a numbered causeway, then START MISSION.  Keyboard: Enter starts.  Every mission ends — rout, hold, escort, or break the gate.', 18, 700);
   } else {
     drawUpgrade(ctx, state);
   }
