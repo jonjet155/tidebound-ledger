@@ -314,7 +314,6 @@ function stageShot(name) {
     state.floaters = [
       { col: 8, row: 7, text: 'MISS — reed cover -25%', color: '#46545e', t: 0.15 },
       { col: 5, row: 4, text: 'SHIELD WALL -20%', color: '#177e7a', t: 0.1 },
-      { col: 8, row: 1, text: 'MARK → EXECUTE', color: '#b83a1c', t: 0.05 },
     ];
     selectUnit(marksman);
     previewAttack(target);

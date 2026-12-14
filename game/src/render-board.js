@@ -294,7 +294,7 @@ export function drawUnit(ctx, state, unit) {
     roundRect(ctx, BOARD_X + unit.col * TILE + 3, BOARD_Y + unit.row * TILE + 3, TILE - 6, TILE - 6, 9); ctx.stroke();
   }
   if (unit.side === 'player' && unit.acted && state.phase === 'player') ctx.globalAlpha = 0.55;
-  drawUnitFigure(ctx, unit, cx, cy - 3, 25);
+  drawUnitFigure(ctx, unit, cx, cy - 4, 27);
   ctx.globalAlpha = 1;
   // HP bar + number, chunky enough to read at thumbnail size
   const bw = 54, bx = cx - bw / 2, by = BOARD_Y + unit.row * TILE + TILE - 14;

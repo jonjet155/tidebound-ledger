@@ -39,7 +39,7 @@ export function drawButton(ctx, state, x, y, w, h, label, action, opts = {}) {
   if (!opts.disabled) state.buttons.push({ x, y, w, h, action, data: opts.data });
 }
 
-// Scale proof strip: the campaign's real size, bold on every screen.
+// Scale proof strip: slim, campaign/upgrade thumbnails only — never on the battle cover.
 export function drawScaleBadges(ctx, x, y, w, h = 36) {
   const badges = [['14', 'MISSIONS', PALETTE.teal, '#fff'],
     ['6', 'CLASSES', PALETTE.coral, '#fff'],
@@ -159,7 +159,7 @@ function drawUnitCard(ctx, state, x, y, w) {
 
 function drawForecast(ctx, state, x, y, w) {
   const fc = state.forecast;
-  panel(ctx, x, y, w, 186, '#fff3d6');
+  panel(ctx, x, y, w, 196, '#fff3d6');
   ctx.textAlign = 'left';
   if (!fc) {
     ctx.fillStyle = PALETTE.ink; ctx.font = FONT_HEAD;
@@ -179,7 +179,7 @@ function drawForecast(ctx, state, x, y, w) {
       ctx.fillText(b, x + 150, y + 52 + i * 24);
     });
     ctx.fillStyle = PALETTE.coralDark; ctx.font = '700 13.5px Verdana';
-    ctx.fillText('Click a foe in coral range for a damage preview.', x + 14, y + 172);
+    ctx.fillText('Click a foe in coral range for a damage preview.', x + 14, y + 182);
     return;
   }
   const { attacker, target } = fc;
@@ -197,14 +197,14 @@ function drawForecast(ctx, state, x, y, w) {
     ctx.fillStyle = (typeof mod.value === 'number' && mod.value < 0) ? PALETTE.bad : PALETTE.good;
     ctx.fillText(typeof mod.value === 'number' ? (mod.value > 0 ? '+' + mod.value + '%' : mod.value + '%') : mod.value, x + w - 130, my);
     ctx.textAlign = 'left'; ctx.fillStyle = PALETTE.inkSoft;
-    my += 16;
+    my += 17;
   }
   ctx.font = '700 14px Verdana';
   ctx.fillStyle = fc.killChance > 0 ? PALETTE.good : PALETTE.inkSoft;
-  ctx.fillText(`Kill chance ${fc.killChance}%  (target ${target.hp} HP)`, x + 14, y + 172);
+  ctx.fillText(`Kill chance ${fc.killChance}%  (target ${target.hp} HP)`, x + 14, y + 176);
   ctx.fillStyle = fc.counter ? PALETTE.bad : PALETTE.good;
   ctx.textAlign = 'right';
-  ctx.fillText(fc.counter ? `⚠ Counter: ${fc.counterHit}% for ${fc.counterDmg[0]}-${fc.counterDmg[1]}` : 'No counterattack', x + w - 14, y + 172);
+  ctx.fillText(fc.counter ? `⚠ Counter: ${fc.counterHit}% for ${fc.counterDmg[0]}-${fc.counterDmg[1]}` : 'No counterattack', x + w - 14, y + 176);
   ctx.textAlign = 'left';
 }
 
@@ -213,7 +213,7 @@ export function drawBattlePanel(ctx, state) {
   drawUnitCard(ctx, state, x, y, w);
   drawForecast(ctx, state, x, y + 104, w);
   const unit = state.selected;
-  const by = y + 300;
+  const by = y + 308;
   const bw = (w - 12) / 2;
   const canAct = unit && unit.side === 'player' && !unit.acted && state.phase === 'player' && !state.over;
   const ab = unit ? CLASSES[unit.classKey].abilities : [];
@@ -255,27 +255,26 @@ export function drawBattlePanel(ctx, state) {
   drawButton(ctx, state, x + w - 138, by + 134, 138, 46, 'UNDO', 'undo',
     { disabled: !state.undoSnapshot, color: PALETTE.inkSoft, font: '700 15px Verdana' });
   // terrain legend strip: swatch + effect, readable at a glance
-  const ly = by + 184;
-  panel(ctx, x, ly, w, 28, 'rgba(255,248,231,.94)');
+  const ly = by + 186;
+  panel(ctx, x, ly, w, 30, 'rgba(255,248,231,.94)');
   const legend = [['#93c25c', 'Reeds −25%'], ['#eda83c', 'High +15%'], ['#0f7183', 'Deep water'],
     ['#b98a5e', 'Fort −20%'], ['#c65a33', 'Barrel !']];
   ctx.font = '700 12px Verdana'; ctx.textAlign = 'left';
   legend.forEach(([colr, label], i) => {
     const lx = x + 12 + i * 96;
-    ctx.fillStyle = colr; roundRect(ctx, lx, ly + 6, 16, 16, 4); ctx.fill();
+    ctx.fillStyle = colr; roundRect(ctx, lx, ly + 7, 16, 16, 4); ctx.fill();
     ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.fillStyle = PALETTE.ink; ctx.fillText(label, lx + 20, ly + 18);
+    ctx.fillStyle = PALETTE.ink; ctx.fillText(label, lx + 20, ly + 19);
   });
   // telemetry strip
-  const ty = by + 216;
-  panel(ctx, x, ty, w, 26, PALETTE.ink);
+  const ty = by + 222;
+  panel(ctx, x, ty, w, 28, PALETTE.ink);
   const dealt = state.units.filter((u) => u.side === 'player').reduce((s, u) => s + u.dealt, 0);
   const taken = state.units.filter((u) => u.side === 'player').reduce((s, u) => s + u.taken, 0);
   const foes = state.units.filter((u) => u.side === 'enemy' && u.hp > 0).length;
   ctx.fillStyle = '#f4e6c4'; ctx.font = '700 13.5px Verdana'; ctx.textAlign = 'center';
-  ctx.fillText(`TELEMETRY  dealt ${dealt} · taken ${taken} · foes left ${foes} · mines ${state.mines.filter((m) => m.armed).length}`, x + w / 2, ty + 18);
+  ctx.fillText(`TELEMETRY  dealt ${dealt} · taken ${taken} · foes left ${foes} · mines ${state.mines.filter((m) => m.armed).length}`, x + w / 2, ty + 19);
   ctx.textAlign = 'left';
-  drawScaleBadges(ctx, x, by + 246, w, 36);
 }
 
 // ---------- Campaign screen ----------
@@ -390,7 +389,7 @@ export function drawCampaign(ctx, state) {
     ctx.fillText('› ' + line.slice(0, 58), rx + 14, y + 390 + i * 17));
   drawButton(ctx, state, rx, y + 482, rw, 62, `⚔  START MISSION ${mission.id}: ${mission.name}`, 'startMission',
     { color: PALETTE.coral, font: '700 19px Verdana', data: mission.id });
-  drawScaleBadges(ctx, 16, 674, 1248, 38);
+  drawScaleBadges(ctx, 16, 682, 1248, 28);
 }
 
 // ---------- Upgrade / victory screen ----------
@@ -468,5 +467,5 @@ export function drawUpgrade(ctx, state) {
   drawButton(ctx, state, rx, y + 490, rw, 56, `⚔  NEXT: MISSION ${nextId} — ${MISSIONS[nextId - 1].name}`, 'startMission',
     { color: PALETTE.coral, font: '700 17px Verdana', data: nextId });
   drawButton(ctx, state, x + 20, y + h - 58, 240, 44, '← CAMPAIGN MAP', 'toCampaign', { color: PALETTE.inkSoft });
-  drawScaleBadges(ctx, 16, 674, 1248, 38);
+  drawScaleBadges(ctx, 16, 682, 1248, 28);
 }
